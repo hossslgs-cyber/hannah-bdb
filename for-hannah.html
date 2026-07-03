@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a0a1a 0%, #2d1b2d 50%, #4a1a3a 100%);
+            font-family: 'Playfair Display', serif;
+            color: #fff;
+            height: 100vh;
+            width: 100vw;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        #bg-canvas { z-index: 0; }
+        #celebration-canvas { z-index: 5; }
+        #main-container {
+            position: relative; z-index: 10; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        #question-section { text-align: center; transition: opacity 0.8s ease, transform 0.8s ease; }
+        #question-section h1 {
+            font-family: 'Dancing Script', cursive; font-size: 3.2rem; margin-bottom: 50px;
+            text-shadow: 0 0 30px rgba(255, 182, 193, 0.6); color: #ffb6c1;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .buttons { display: flex; gap: 40px; justify-content: center; align-items: center; position: relative; min-height: 80px; }
+        button {
+            padding: 16px 50px; font-size: 1.4rem; border: none; border-radius: 50px; cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s; font-family: 'Playfair Display', serif; font-weight: 700;
+            outline: none; -webkit-tap-highlight-color: transparent;
+        }
+        #yesBtn {
+            background: linear-gradient(135deg, #ff6b9d, #c44569); color: white;
+            box-shadow: 0 4px 20px rgba(255, 107, 157, 0.4); animation: pulse 2s infinite;
+            position: relative; z-index: 2;
+        }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 4px 20px rgba(255, 107, 157, 0.4); } 50% { box-shadow: 0 4px 40px rgba(255, 107, 157, 0.8); } }
+        #yesBtn:hover { transform: scale(1.08); }
+        #yesBtn:active { transform: scale(0.95); }
+        #noBtn {
+            background: linear-gradient(135deg, #636e72, #b2bec3); color: white;
+            box-shadow: 0 4px 15px rgba(99, 110, 114, 0.4); z-index: 2;
+        }
+        #letter-section {
+            display: none; max-width: 750px; width: 100%; max-height: 80vh; overflow-y: auto;
+            background: rgba(255, 255, 255, 0.07); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border-radius: 24px; padding: 50px; border: 1px solid rgba(255, 182, 193, 0.25);
+            box-shadow: 0 0 60px rgba(255, 107, 157, 0.15), inset 0 0 30px rgba(255, 255, 255, 0.03);
+        }
+        #letter-section::-webkit-scrollbar { width: 8px; }
+        #letter-section::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 4px; }
+        #letter-section::-webkit-scrollbar-thumb { background: rgba(255, 107, 157, 0.4); border-radius: 4px; }
+        #letter-text { font-size: 1.15rem; line-height: 2; color: #ffe4e1; white-space: pre-wrap; }
+        .cursor { display: inline-block; width: 2px; height: 1.3em; background: #ffb6c1; margin-left: 3px; animation: blink 1s infinite; vertical-align: text-bottom; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        .fade-out { opacity: 0; pointer-events: none; transform: scale(0.9); }
+        .fade-in { animation: fadeIn 1.2s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        #yes-text {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-family: 'Dancing Script', cursive; font-size: 5rem; color: #ff6b9d;
+            text-shadow: 0 0 40px rgba(255, 107, 157, 0.8); opacity: 0; pointer-events: none;
+            z-index: 6; transition: opacity 0.5s;
+        }
+        #yes-text.show { opacity: 1; animation: yesPop 1s ease; }
+        @keyframes yesPop { 0% { transform: translate(-50%, -50%) scale(0); } 50% { transform: translate(-50%, -50%) scale(1.2); } 100% { transform: translate(-50%, -50%) scale(1); } }
+        @media (max-width: 600px) {
+            #question-section h1 { font-size: 2.2rem; margin-bottom: 30px; }
+            button { padding: 14px 36px; font-size: 1.2rem; }
+            .buttons { gap: 25px; }
+            #letter-section { padding: 30px; max-height: 85vh; }
+            #letter-text { font-size: 1rem; line-height: 1.8; }
+            #yes-text { font-size: 3.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="celebration-canvas"></canvas>
+    <div id="yes-text">YES! ❤️</div>
+    <div id="main-container">
+        <div id="question-section">
+            <h1>Would you like to read a letter I wrote for you?</h1>
+            <div class="buttons">
+                <button id="yesBtn">Yes</button>
+                <button id="noBtn">No</button>
+            </div>
+        </div>
+        <div id="letter-section">
+            <div id="letter-text"><span class="cursor"></span></div>
+        </div>
+    </div>
+    <script>
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let width, height, hearts = [];
+        function resize() { width = bgCanvas.width = window.innerWidth; height = bgCanvas.height = window.innerHeight; }
+        resize(); window.addEventListener('resize', resize);
+        class Heart {
+            constructor() { this.x = Math.random() * width; this.y = height + 20; this.size = Math.random() * 12 + 6; this.speed = Math.random() * 0.8 + 0.3; this.opacity = Math.random() * 0.25 + 0.1; this.wobble = Math.random() * Math.PI * 2; this.wobbleSpeed = Math.random() * 0.015 + 0.005; this.color = Math.random() > 0.5 ? '#ff6b9d' : '#ff8fab'; }
+            update() { this.y -= this.speed; this.wobble += this.wobbleSpeed; this.x += Math.sin(this.wobble) * 0.6; }
+            draw() { bgCtx.save(); bgCtx.globalAlpha = this.opacity; bgCtx.fillStyle = this.color; bgCtx.translate(this.x, this.y); const s = this.size; bgCtx.beginPath(); bgCtx.moveTo(0, -s/2); bgCtx.bezierCurveTo(s/2, -s, s, -s/3, 0, s); bgCtx.bezierCurveTo(-s, -s/3, -s/2, -s, 0, -s/2); bgCtx.fill(); bgCtx.restore(); }
+        }
+        function animateBg() { bgCtx.clearRect(0, 0, width, height); if (hearts.length < 25 && Math.random() < 0.03) hearts.push(new Heart()); hearts = hearts.filter(h => { h.update(); h.draw(); return h.y > -20; }); requestAnimationFrame(animateBg); }
+        animateBg();
+
+        const noBtn = document.getElementById('noBtn');
+        const yesBtn = document.getElementById('yesBtn');
+        const questionSection = document.getElementById('question-section');
+        const letterSection = document.getElementById('letter-section');
+        const letterText = document.getElementById('letter-text');
+        const yesText = document.getElementById('yes-text');
+        let noBtnFixed = false;
+
+        function setNoBtnFixed() {
+            if (!noBtnFixed) {
+                const rect = noBtn.getBoundingClientRect();
+                noBtn.style.position = 'fixed';
+                noBtn.style.left = rect.left + 'px';
+                noBtn.style.top = rect.top + 'px';
+                noBtn.style.transition = 'left 0.25s ease-out, top 0.25s ease-out';
+                noBtnFixed = true;
+            }
+        }
+        function moveNoAway(clientX, clientY) {
+            const rect = noBtn.getBoundingClientRect();
+            const btnCenterX = rect.left + rect.width / 2;
+            const btnCenterY = rect.top + rect.height / 2;
+            const dist = Math.hypot(clientX - btnCenterX, clientY - btnCenterY);
+            if (dist < 140) {
+                setNoBtnFixed();
+                const angle = Math.atan2(btnCenterY - clientY, btnCenterX - clientX);
+                const moveDist = 220;
+                let newX = btnCenterX + Math.cos(angle) * moveDist - rect.width / 2;
+                let newY = btnCenterY + Math.sin(angle) * moveDist - rect.height / 2;
+                newX += (Math.random() - 0.5) * 120;
+                newY += (Math.random() - 0.5) * 120;
+                const yesRect = yesBtn.getBoundingClientRect();
+                const yesCenterX = yesRect.left + yesRect.width / 2;
+                const yesCenterY = yesRect.top + yesRect.height / 2;
+                const distToYes = Math.hypot(newX + rect.width/2 - yesCenterX, newY + rect.height/2 - yesCenterY);
+                if (distToYes < 120) {
+                    const awayAngle = Math.atan2(newY + rect.height/2 - yesCenterY, newX + rect.width/2 - yesCenterX);
+                    newX += Math.cos(awayAngle) * 100;
+                    newY += Math.sin(awayAngle) * 100;
+                }
+                const pad = 15;
+                newX = Math.max(pad, Math.min(window.innerWidth - rect.width - pad, newX));
+                newY = Math.max(pad, Math.min(window.innerHeight - rect.height - pad, newY));
+                noBtn.style.left = newX + 'px';
+                noBtn.style.top = newY + 'px';
+            }
+        }
+        document.addEventListener('mousemove', (e) => { moveNoAway(e.clientX, e.clientY); });
+        noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); const touch = e.touches[0]; moveNoAway(touch.clientX, touch.clientY); }, {passive: false});
+        document.addEventListener('touchmove', (e) => { const touch = e.touches[0]; moveNoAway(touch.clientX, touch.clientY); }, {passive: false});
+        noBtn.addEventListener('click', (e) => { e.preventDefault(); const rect = noBtn.getBoundingClientRect(); moveNoAway(rect.left - 100, rect.top - 100); });
+
+        const celCanvas = document.getElementById('celebration-canvas');
+        const celCtx = celCanvas.getContext('2d');
+        let celWidth, celHeight, particles = [];
+        function resizeCel() { celWidth = celCanvas.width = window.innerWidth; celHeight = celCanvas.height = window.innerHeight; }
+        resizeCel(); window.addEventListener('resize', resizeCel);
+        class Particle {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 7 + 3;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.life = 1; this.decay = Math.random() * 0.012 + 0.006;
+                this.size = Math.random() * 14 + 6;
+                this.hue = Math.random() * 60 + 320;
+                this.lightness = Math.random() * 30 + 60;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.15;
+                this.type = Math.random() > 0.4 ? 'heart' : 'sparkle';
+                this.gravity = 0.12;
+            }
+            update() { this.x += this.vx; this.y += this.vy; this.vy += this.gravity; this.vx *= 0.98; this.life -= this.decay; this.rotation += this.rotationSpeed; this.size *= 0.995; }
+            draw() {
+                celCtx.save(); celCtx.globalAlpha = Math.max(0, this.life); celCtx.translate(this.x, this.y); celCtx.rotate(this.rotation);
+                if (this.type === 'heart') {
+                    celCtx.fillStyle = `hsl(${this.hue}, 100%, ${this.lightness}%)`;
+                    const s = this.size;
+                    celCtx.beginPath(); celCtx.moveTo(0, -s/2); celCtx.bezierCurveTo(s/2, -s, s, -s/3, 0, s); celCtx.bezierCurveTo(-s, -s/3, -s/2, -s, 0, -s/2); celCtx.fill();
+                } else {
+                    celCtx.fillStyle = `hsl(${this.hue + 40}, 100%, ${this.lightness + 10}%)`;
+                    celCtx.beginPath(); celCtx.arc(0, 0, this.size/2.5, 0, Math.PI * 2); celCtx.fill();
+                }
+                celCtx.restore();
+            }
+        }
+        function animateCelebration() { celCtx.clearRect(0, 0, celWidth, celHeight); particles = particles.filter(p => { p.update(); p.draw(); return p.life > 0; }); if (particles.length > 0) requestAnimationFrame(animateCelebration); }
+        function burst(x, y, count) { for (let i = 0; i < count; i++) particles.push(new Particle(x, y)); animateCelebration(); }
+
+        const confession = `Hey Hannah,
+
+I'm just going to lay my cards on the table because keeping things real is usually my move, and honestly, I've been thinking about us a lot lately.
+
+We've gotten incredibly close. Hearing about your past, your dreams, and what actually goes on in your head has been huge for me. You're easily the most complex person I know, you're driven, passionate, and you push yourself to be perfect at everything, even when you're dealing with your own stuff and putting everyone else first. You're beautiful, cute, and sexy, obviously, but it's that mix of being totally serious and then turning into a chaotic, "frozen sadistic psychopathic carefree gurl" that makes you fascinating to be around.
+
+The reality is, my feelings for you have definitely shifted past just being close friends. I'm not trying to overcomplicate your life or throw you off your game, because I know how focused you are on your own path. But I like you, a lot, and I'd love to take you out on an actual date.
+
+I'm completely chill if you need a second to process this, so no pressure to say anything right away. But I wanted to be upfront with you. Let me know what you think when you're ready.`;
+
+        let charIndex = 0, currentHTML = '';
+        function typeWriter() {
+            if (charIndex < confession.length) {
+                const char = confession[charIndex];
+                if (char === '\n') currentHTML += '<br>';
+                else currentHTML += char;
+                letterText.innerHTML = currentHTML + '<span class="cursor"></span>';
+                charIndex++;
+                if (letterSection.scrollHeight > letterSection.clientHeight) letterSection.scrollTop = letterSection.scrollHeight;
+                setTimeout(typeWriter, 35);
+            }
+        }
+
+        yesBtn.addEventListener('click', () => {
+            const rect = yesBtn.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            questionSection.classList.add('fade-out');
+            yesText.classList.add('show');
+            burst(centerX, centerY, 100);
+            let burstCount = 0;
+            const burstInterval = setInterval(() => {
+                if (burstCount > 6) { clearInterval(burstInterval); yesText.classList.remove('show'); return; }
+                const rx = celWidth/2 + (Math.random() - 0.5) * 300;
+                const ry = celHeight/2 + (Math.random() - 0.5) * 200;
+                burst(rx, ry, 40); burstCount++;
+            }, 600);
+            setTimeout(() => {
+                questionSection.style.display = 'none';
+                letterSection.style.display = 'block';
+                letterSection.classList.add('fade-in');
+                setTimeout(typeWriter, 600);
+            }, 1000);
+        });
+        document.addEventListener('touchend', (e) => { e.preventDefault(); e.target.click(); }, {passive: false});
+    </script>
+</body>
+</html>
