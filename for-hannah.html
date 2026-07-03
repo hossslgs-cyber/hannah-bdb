@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>For You</title>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@700&family=Righteous&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -19,7 +19,7 @@
         }
         canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-canvas { z-index: 0; }
-        #celebration-canvas { z-index: 5; }
+        #celebration-canvas { z-index: 50; }
         #main-container {
             position: relative; z-index: 10; width: 100%; height: 100%;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -35,13 +35,15 @@
         .buttons { display: flex; gap: 40px; justify-content: center; align-items: center; position: relative; min-height: 80px; }
         button {
             padding: 16px 50px; font-size: 1.4rem; border: none; border-radius: 50px; cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s; font-family: 'Playfair Display', serif; font-weight: 700;
+            transition: transform 0.2s, box-shadow 0.2s, padding 0.3s ease, font-size 0.3s ease;
+            font-family: 'Playfair Display', serif; font-weight: 700;
             outline: none; -webkit-tap-highlight-color: transparent;
         }
         #yesBtn {
             background: linear-gradient(135deg, #ff6b9d, #c44569); color: white;
             box-shadow: 0 4px 20px rgba(255, 107, 157, 0.4); animation: pulse 2s infinite;
             position: relative; z-index: 2;
+            transform-origin: center center;
         }
         @keyframes pulse { 0%, 100% { box-shadow: 0 4px 20px rgba(255, 107, 157, 0.4); } 50% { box-shadow: 0 4px 40px rgba(255, 107, 157, 0.8); } }
         #yesBtn:hover { transform: scale(1.08); }
@@ -49,6 +51,9 @@
         #noBtn {
             background: linear-gradient(135deg, #636e72, #b2bec3); color: white;
             box-shadow: 0 4px 15px rgba(99, 110, 114, 0.4); z-index: 2;
+            transform-origin: center center;
+            transition: transform 0.25s ease-out, left 0.25s ease-out, top 0.25s ease-out;
+            opacity: 1 !important;
         }
         #letter-section {
             display: none; max-width: 750px; width: 100%; max-height: 80vh; overflow-y: auto;
@@ -65,28 +70,126 @@
         .fade-out { opacity: 0; pointer-events: none; transform: scale(0.9); }
         .fade-in { animation: fadeIn 1.2s ease forwards; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-        #yes-text {
-            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            font-family: 'Dancing Script', cursive; font-size: 5rem; color: #ff6b9d;
-            text-shadow: 0 0 40px rgba(255, 107, 157, 0.8); opacity: 0; pointer-events: none;
-            z-index: 6; transition: opacity 0.5s;
+
+        /* VICTORY OVERLAY */
+        #victory-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 100; pointer-events: none; opacity: 0;
         }
-        #yes-text.show { opacity: 1; animation: yesPop 1s ease; }
-        @keyframes yesPop { 0% { transform: translate(-50%, -50%) scale(0); } 50% { transform: translate(-50%, -50%) scale(1.2); } 100% { transform: translate(-50%, -50%) scale(1); } }
+        #victory-overlay.show { opacity: 1; }
+        .victory-text {
+            font-family: 'Righteous', cursive; font-size: 8rem;
+            background: linear-gradient(45deg, #ff6b9d, #ffd93d, #ff6b9d, #c44569);
+            background-size: 300% 300%;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            text-shadow: none; filter: drop-shadow(0 0 30px rgba(255, 107, 157, 0.8));
+            animation: gradientShift 2s ease infinite, victoryPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            transform: scale(0);
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @keyframes victoryPop {
+            0% { transform: scale(0) rotate(-10deg); }
+            60% { transform: scale(1.2) rotate(3deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .victory-sub {
+            font-family: 'Dancing Script', cursive; font-size: 2.5rem; color: #ffd93d;
+            margin-top: 20px; text-shadow: 0 0 20px rgba(255, 217, 61, 0.6);
+            opacity: 0; animation: subFade 0.6s ease 0.5s forwards;
+        }
+        @keyframes subFade { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* TOJI STICKER */
+        #toji-sticker {
+            width: 180px; height: 180px;
+            margin-top: 25px;
+            opacity: 0;
+            transform: scale(0) rotate(-20deg);
+            filter: drop-shadow(0 10px 30px rgba(0,0,0,0.5));
+            z-index: 101;
+            pointer-events: none;
+        }
+        #toji-sticker.show {
+            animation: tojiBounce 0.9s cubic-bezier(0.68, -0.55, 0.265, 1.55) 0.8s forwards;
+        }
+        @keyframes tojiBounce {
+            0% { opacity: 0; transform: scale(0) rotate(-20deg); }
+            60% { opacity: 1; transform: scale(1.15) rotate(5deg); }
+            80% { transform: scale(0.95) rotate(-3deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+
+        /* SCREEN FLASH */
+        #screen-flash {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; z-index: 99; opacity: 0; pointer-events: none;
+        }
+        .flash-anim { animation: flash 0.4s ease-out; }
+        @keyframes flash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+
+        /* SHAKE */
+        .shake { animation: shake 0.5s ease-in-out; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10% { transform: translateX(-8px) translateY(4px); }
+            20% { transform: translateX(8px) translateY(-4px); }
+            30% { transform: translateX(-6px) translateY(2px); }
+            40% { transform: translateX(6px) translateY(-2px); }
+            50% { transform: translateX(-4px); }
+            60% { transform: translateX(4px); }
+        }
+
+        /* RING OF LIGHT */
+        #ring-light {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 0; height: 0; border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(255, 107, 157, 0.6);
+            z-index: 98; pointer-events: none;
+        }
+        .ring-expand { animation: ringExpand 1.2s ease-out forwards; }
+        @keyframes ringExpand {
+            0% { width: 0; height: 0; box-shadow: 0 0 0 0 rgba(255, 107, 157, 0.8); }
+            100% { width: 300vmax; height: 300vmax; box-shadow: 0 0 100px 50px rgba(255, 107, 157, 0); }
+        }
+
+        /* DODGE COUNTER */
+        #dodge-counter {
+            position: fixed; top: 20px; right: 20px;
+            font-family: 'Dancing Script', cursive; font-size: 1.2rem;
+            color: rgba(255, 182, 193, 0.6); z-index: 20;
+            opacity: 0; transition: opacity 0.5s ease;
+        }
+        #dodge-counter.show { opacity: 1; }
+
         @media (max-width: 600px) {
             #question-section h1 { font-size: 2.2rem; margin-bottom: 30px; }
             button { padding: 14px 36px; font-size: 1.2rem; }
             .buttons { gap: 25px; }
             #letter-section { padding: 30px; max-height: 85vh; }
             #letter-text { font-size: 1rem; line-height: 1.8; }
-            #yes-text { font-size: 3.5rem; }
+            .victory-text { font-size: 4.5rem; }
+            .victory-sub { font-size: 1.8rem; }
+            #toji-sticker { width: 140px; height: 140px; }
         }
     </style>
 </head>
 <body>
     <canvas id="bg-canvas"></canvas>
     <canvas id="celebration-canvas"></canvas>
-    <div id="yes-text">YES! ❤️</div>
+    <div id="screen-flash"></div>
+    <div id="ring-light"></div>
+    <div id="victory-overlay">
+        <div class="victory-text">SHE SAID YES!</div>
+        <div class="victory-sub">Best. Day. Ever. 💖</div>
+        <img id="toji-sticker" src="https://kimi-web-img.moonshot.cn/img/i5.walmartimages.com/72e56235d80c62fa580a0cbff94ea04c3395e5c8.png" alt="Toji smiling">
+    </div>
+    <div id="dodge-counter">Dodges: <span id="dodge-num">0</span></div>
+
     <div id="main-container">
         <div id="question-section">
             <h1>Would you like to read a letter I wrote for you?</h1>
@@ -99,7 +202,9 @@
             <div id="letter-text"><span class="cursor"></span></div>
         </div>
     </div>
+
     <script>
+        // ===== BACKGROUND FLOATING HEARTS =====
         const bgCanvas = document.getElementById('bg-canvas');
         const bgCtx = bgCanvas.getContext('2d');
         let width, height, hearts = [];
@@ -113,13 +218,37 @@
         function animateBg() { bgCtx.clearRect(0, 0, width, height); if (hearts.length < 25 && Math.random() < 0.03) hearts.push(new Heart()); hearts = hearts.filter(h => { h.update(); h.draw(); return h.y > -20; }); requestAnimationFrame(animateBg); }
         animateBg();
 
+        // ===== NO BUTTON EVASION WITH ESCALATION =====
         const noBtn = document.getElementById('noBtn');
         const yesBtn = document.getElementById('yesBtn');
         const questionSection = document.getElementById('question-section');
         const letterSection = document.getElementById('letter-section');
         const letterText = document.getElementById('letter-text');
-        const yesText = document.getElementById('yes-text');
+        const victoryOverlay = document.getElementById('victory-overlay');
+        const screenFlash = document.getElementById('screen-flash');
+        const ringLight = document.getElementById('ring-light');
+        const tojiSticker = document.getElementById('toji-sticker');
+        const dodgeCounter = document.getElementById('dodge-counter');
+        const dodgeNum = document.getElementById('dodge-num');
         let noBtnFixed = false;
+        let dodgeCount = 0;
+        let yesScale = 1;
+        let noScale = 1;
+
+        function updateButtonSizes() {
+            // Yes grows: max 2.5x
+            yesScale = Math.min(2.5, 1 + dodgeCount * 0.15);
+            yesBtn.style.transform = `scale(${yesScale})`;
+            
+            // No shrinks: min 0.3x, BUT stays fully visible
+            noScale = Math.max(0.3, 1 - dodgeCount * 0.12);
+            noBtn.style.transform = `scale(${noScale})`;
+            noBtn.style.opacity = '1';
+
+            // Update counter
+            dodgeNum.textContent = dodgeCount;
+            dodgeCounter.classList.add('show');
+        }
 
         function setNoBtnFixed() {
             if (!noBtnFixed) {
@@ -127,72 +256,117 @@
                 noBtn.style.position = 'fixed';
                 noBtn.style.left = rect.left + 'px';
                 noBtn.style.top = rect.top + 'px';
-                noBtn.style.transition = 'left 0.25s ease-out, top 0.25s ease-out';
+                noBtn.style.transition = 'transform 0.25s ease-out, left 0.25s ease-out, top 0.25s ease-out';
                 noBtnFixed = true;
             }
         }
+
         function moveNoAway(clientX, clientY) {
             const rect = noBtn.getBoundingClientRect();
             const btnCenterX = rect.left + rect.width / 2;
             const btnCenterY = rect.top + rect.height / 2;
             const dist = Math.hypot(clientX - btnCenterX, clientY - btnCenterY);
-            if (dist < 140) {
+            
+            // Detection radius grows as Yes gets bigger
+            const detectRadius = 140 + (yesScale - 1) * 60;
+            
+            if (dist < detectRadius) {
                 setNoBtnFixed();
+                
+                // Move distance increases with each dodge
+                const moveDist = 220 + dodgeCount * 40;
                 const angle = Math.atan2(btnCenterY - clientY, btnCenterX - clientX);
-                const moveDist = 220;
                 let newX = btnCenterX + Math.cos(angle) * moveDist - rect.width / 2;
                 let newY = btnCenterY + Math.sin(angle) * moveDist - rect.height / 2;
-                newX += (Math.random() - 0.5) * 120;
-                newY += (Math.random() - 0.5) * 120;
+                
+                newX += (Math.random() - 0.5) * (120 + dodgeCount * 20);
+                newY += (Math.random() - 0.5) * (120 + dodgeCount * 20);
+                
+                // Avoid overlapping with Yes button
                 const yesRect = yesBtn.getBoundingClientRect();
                 const yesCenterX = yesRect.left + yesRect.width / 2;
                 const yesCenterY = yesRect.top + yesRect.height / 2;
                 const distToYes = Math.hypot(newX + rect.width/2 - yesCenterX, newY + rect.height/2 - yesCenterY);
-                if (distToYes < 120) {
+                if (distToYes < 150 * yesScale) {
                     const awayAngle = Math.atan2(newY + rect.height/2 - yesCenterY, newX + rect.width/2 - yesCenterX);
-                    newX += Math.cos(awayAngle) * 100;
-                    newY += Math.sin(awayAngle) * 100;
+                    newX += Math.cos(awayAngle) * (150 * yesScale);
+                    newY += Math.sin(awayAngle) * (150 * yesScale);
                 }
+                
                 const pad = 15;
                 newX = Math.max(pad, Math.min(window.innerWidth - rect.width - pad, newX));
                 newY = Math.max(pad, Math.min(window.innerHeight - rect.height - pad, newY));
+                
                 noBtn.style.left = newX + 'px';
                 noBtn.style.top = newY + 'px';
+                
+                // ESCALATE!
+                dodgeCount++;
+                updateButtonSizes();
             }
         }
+
         document.addEventListener('mousemove', (e) => { moveNoAway(e.clientX, e.clientY); });
         noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); const touch = e.touches[0]; moveNoAway(touch.clientX, touch.clientY); }, {passive: false});
         document.addEventListener('touchmove', (e) => { const touch = e.touches[0]; moveNoAway(touch.clientX, touch.clientY); }, {passive: false});
         noBtn.addEventListener('click', (e) => { e.preventDefault(); const rect = noBtn.getBoundingClientRect(); moveNoAway(rect.left - 100, rect.top - 100); });
 
+        // ===== DRAMATIC CELEBRATION SYSTEM =====
         const celCanvas = document.getElementById('celebration-canvas');
         const celCtx = celCanvas.getContext('2d');
-        let celWidth, celHeight, particles = [];
+        let celWidth, celHeight, particles = [], fireworks = [];
         function resizeCel() { celWidth = celCanvas.width = window.innerWidth; celHeight = celCanvas.height = window.innerHeight; }
         resizeCel(); window.addEventListener('resize', resizeCel);
+
         class Particle {
-            constructor(x, y) {
+            constructor(x, y, type, speedMult = 1) {
                 this.x = x; this.y = y;
                 const angle = Math.random() * Math.PI * 2;
-                const speed = Math.random() * 7 + 3;
+                const speed = (Math.random() * 8 + 2) * speedMult;
                 this.vx = Math.cos(angle) * speed;
                 this.vy = Math.sin(angle) * speed;
-                this.life = 1; this.decay = Math.random() * 0.012 + 0.006;
-                this.size = Math.random() * 14 + 6;
-                this.hue = Math.random() * 60 + 320;
+                this.life = 1;
+                this.decay = Math.random() * 0.008 + 0.004;
+                this.size = Math.random() * 16 + 4;
+                this.hue = [320, 340, 45, 60, 280, 200][Math.floor(Math.random() * 6)];
                 this.lightness = Math.random() * 30 + 60;
                 this.rotation = Math.random() * Math.PI * 2;
-                this.rotationSpeed = (Math.random() - 0.5) * 0.15;
-                this.type = Math.random() > 0.4 ? 'heart' : 'sparkle';
-                this.gravity = 0.12;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.2;
+                this.type = type || (Math.random() > 0.3 ? 'heart' : (Math.random() > 0.5 ? 'star' : 'sparkle'));
+                this.gravity = 0.08;
+                this.drag = 0.97;
             }
-            update() { this.x += this.vx; this.y += this.vy; this.vy += this.gravity; this.vx *= 0.98; this.life -= this.decay; this.rotation += this.rotationSpeed; this.size *= 0.995; }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.vx *= this.drag;
+                this.vy *= this.drag;
+                this.life -= this.decay;
+                this.rotation += this.rotationSpeed;
+                this.size *= 0.995;
+            }
             draw() {
-                celCtx.save(); celCtx.globalAlpha = Math.max(0, this.life); celCtx.translate(this.x, this.y); celCtx.rotate(this.rotation);
+                celCtx.save();
+                celCtx.globalAlpha = Math.max(0, this.life);
+                celCtx.translate(this.x, this.y);
+                celCtx.rotate(this.rotation);
                 if (this.type === 'heart') {
                     celCtx.fillStyle = `hsl(${this.hue}, 100%, ${this.lightness}%)`;
                     const s = this.size;
                     celCtx.beginPath(); celCtx.moveTo(0, -s/2); celCtx.bezierCurveTo(s/2, -s, s, -s/3, 0, s); celCtx.bezierCurveTo(-s, -s/3, -s/2, -s, 0, -s/2); celCtx.fill();
+                } else if (this.type === 'star') {
+                    celCtx.fillStyle = `hsl(${this.hue}, 100%, ${this.lightness + 10}%)`;
+                    const s = this.size;
+                    celCtx.beginPath();
+                    for (let i = 0; i < 5; i++) {
+                        const a = (i * 4 * Math.PI / 5) - Math.PI / 2;
+                        const r = i % 2 === 0 ? s : s / 2;
+                        const px = Math.cos(a) * r;
+                        const py = Math.sin(a) * r;
+                        if (i === 0) celCtx.moveTo(px, py); else celCtx.lineTo(px, py);
+                    }
+                    celCtx.closePath(); celCtx.fill();
                 } else {
                     celCtx.fillStyle = `hsl(${this.hue + 40}, 100%, ${this.lightness + 10}%)`;
                     celCtx.beginPath(); celCtx.arc(0, 0, this.size/2.5, 0, Math.PI * 2); celCtx.fill();
@@ -200,9 +374,63 @@
                 celCtx.restore();
             }
         }
-        function animateCelebration() { celCtx.clearRect(0, 0, celWidth, celHeight); particles = particles.filter(p => { p.update(); p.draw(); return p.life > 0; }); if (particles.length > 0) requestAnimationFrame(animateCelebration); }
-        function burst(x, y, count) { for (let i = 0; i < count; i++) particles.push(new Particle(x, y)); animateCelebration(); }
 
+        class Firework {
+            constructor() {
+                this.x = Math.random() * celWidth;
+                this.y = celHeight;
+                this.targetY = Math.random() * celHeight * 0.4 + 50;
+                this.speed = Math.random() * 4 + 6;
+                this.hue = Math.random() * 60 + 300;
+                this.trail = [];
+                this.exploded = false;
+                this.life = 1;
+            }
+            update() {
+                if (!this.exploded) {
+                    this.y -= this.speed;
+                    this.trail.push({x: this.x, y: this.y, life: 1});
+                    if (this.y <= this.targetY) {
+                        this.exploded = true;
+                        for (let i = 0; i < 60; i++) {
+                            particles.push(new Particle(this.x, this.y, null, 1.5));
+                        }
+                    }
+                }
+                this.trail = this.trail.filter(t => { t.life -= 0.05; return t.life > 0; });
+            }
+            draw() {
+                if (!this.exploded) {
+                    celCtx.save();
+                    celCtx.fillStyle = `hsl(${this.hue}, 100%, 70%)`;
+                    celCtx.shadowBlur = 10;
+                    celCtx.shadowColor = `hsl(${this.hue}, 100%, 70%)`;
+                    celCtx.beginPath(); celCtx.arc(this.x, this.y, 3, 0, Math.PI * 2); celCtx.fill();
+                    celCtx.restore();
+                }
+                this.trail.forEach(t => {
+                    celCtx.save();
+                    celCtx.globalAlpha = t.life * 0.6;
+                    celCtx.fillStyle = `hsl(${this.hue}, 100%, 70%)`;
+                    celCtx.beginPath(); celCtx.arc(t.x, t.y, 2, 0, Math.PI * 2); celCtx.fill();
+                    celCtx.restore();
+                });
+            }
+        }
+
+        function animateCelebration() {
+            celCtx.clearRect(0, 0, celWidth, celHeight);
+            fireworks = fireworks.filter(fw => { fw.update(); fw.draw(); return !fw.exploded || fw.trail.length > 0; });
+            particles = particles.filter(p => { p.update(); p.draw(); return p.life > 0; });
+            if (particles.length > 0 || fireworks.length > 0) requestAnimationFrame(animateCelebration);
+        }
+
+        function megaBurst(x, y) {
+            for (let i = 0; i < 150; i++) particles.push(new Particle(x, y, null, 1.8));
+            for (let i = 0; i < 8; i++) setTimeout(() => fireworks.push(new Firework()), i * 200);
+        }
+
+        // ===== TYPEWRITER LETTER =====
         const confession = `Hey Hannah,
 
 I'm just going to lay my cards on the table because keeping things real is usually my move, and honestly, I've been thinking about us a lot lately.
@@ -226,27 +454,59 @@ I'm completely chill if you need a second to process this, so no pressure to say
             }
         }
 
+        // ===== YES BUTTON — DRAMATIC SEQUENCE =====
         yesBtn.addEventListener('click', () => {
             const rect = yesBtn.getBoundingClientRect();
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
+
+            // 1. Screen flash
+            screenFlash.classList.add('flash-anim');
+            setTimeout(() => screenFlash.classList.remove('flash-anim'), 400);
+
+            // 2. Ring of light expands
+            ringLight.classList.add('ring-expand');
+            setTimeout(() => ringLight.classList.remove('ring-expand'), 1200);
+
+            // 3. Shake the whole page
+            document.body.classList.add('shake');
+            setTimeout(() => document.body.classList.remove('shake'), 500);
+
+            // 4. Fade out question
             questionSection.classList.add('fade-out');
-            yesText.classList.add('show');
-            burst(centerX, centerY, 100);
-            let burstCount = 0;
-            const burstInterval = setInterval(() => {
-                if (burstCount > 6) { clearInterval(burstInterval); yesText.classList.remove('show'); return; }
-                const rx = celWidth/2 + (Math.random() - 0.5) * 300;
-                const ry = celHeight/2 + (Math.random() - 0.5) * 200;
-                burst(rx, ry, 40); burstCount++;
+
+            // 5. Show victory overlay
+            setTimeout(() => {
+                victoryOverlay.classList.add('show');
+            }, 300);
+
+            // 6. Show Toji sticker
+            setTimeout(() => {
+                tojiSticker.classList.add('show');
             }, 600);
+
+            // 7. Mega celebration burst
+            megaBurst(centerX, centerY);
+            setTimeout(() => megaBurst(celWidth/2, celHeight/2), 400);
+            setTimeout(() => megaBurst(celWidth * 0.3, celHeight * 0.4), 800);
+            setTimeout(() => megaBurst(celWidth * 0.7, celHeight * 0.35), 1200);
+
+            // 8. Hide victory, show letter
+            setTimeout(() => {
+                victoryOverlay.style.opacity = '0';
+                victoryOverlay.style.transition = 'opacity 0.8s ease';
+            }, 4000);
+
             setTimeout(() => {
                 questionSection.style.display = 'none';
+                victoryOverlay.classList.remove('show');
+                tojiSticker.classList.remove('show');
                 letterSection.style.display = 'block';
                 letterSection.classList.add('fade-in');
-                setTimeout(typeWriter, 600);
-            }, 1000);
+                setTimeout(typeWriter, 800);
+            }, 4700);
         });
+
         document.addEventListener('touchend', (e) => { e.preventDefault(); e.target.click(); }, {passive: false});
     </script>
 </body>
